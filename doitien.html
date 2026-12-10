@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quy Đổi Tiền Tệ &amp; Mệnh Giá Tiền Giấy | Currency &amp; Banknote Visualizer</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .banknote-card {
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+    }
+    .banknote-card:hover {
+      transform: translateY(-4px);
+    }
+    .stack-shadow-1 {
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .stack-shadow-multi {
+      box-shadow:
+        4px 4px 0px rgba(255, 255, 255, 0.9),
+        5px 5px 0px rgba(148, 163, 184, 0.45),
+        9px 9px 0px rgba(255, 255, 255, 0.85),
+        10px 10px 0px rgba(148, 163, 184, 0.3),
+        0 10px 20px rgba(15, 23, 42, 0.12);
+    }
+    .coin-badge {
+      box-shadow: inset 0 2px 4px rgba(255,255,255,0.6), 0 4px 10px rgba(15,23,42,0.12);
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/40 to-emerald-50/40">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 backdrop-blur-md bg-white/85 border-b border-slate-200/80">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center shadow-sm">
+          <i data-lucide="banknote" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 id="app-title" class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+            Quy Đổi Tiền &amp; Mệnh Giá
+          </h1>
+          <p id="app-subtitle" class="text-xs text-slate-500 hidden sm:block">
+            Xem số tiền quy đổi cùng hình ảnh từng tờ tiền thực tế
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="btn-refresh-rates" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200/80 text-slate-700 transition cursor-pointer" title="Cập nhật tỷ giá">
+          <span id="rate-dot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+          <span id="rate-status-text">Tỷ giá 10/12/2026</span>
+          <i data-lucide="refresh-cw" id="refresh-icon" class="w-3.5 h-3.5 text-slate-500"></i>
+        </button>
+
+        <div class="relative flex items-center">
+          <i data-lucide="globe" class="w-4 h-4 text-slate-500 absolute left-2.5 pointer-events-none"></i>
+          <select id="lang-select" aria-label="Language" class="pl-8 pr-7 py-1.5 text-xs sm:text-sm font-medium bg-white border border-slate-200 rounded-lg shadow-xs text-slate-700 hover:border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer">
+            <option value="vi">🇻🇳 Tiếng Việt</option>
+            <option value="en">🇺🇸 English</option>
+            <option value="zh">🇨🇳 中文</option>
+            <option value="ja">🇯🇵 日本語</option>
+            <option value="ko">🇰🇷 한국어</option>
+            <option value="fr">🇫🇷 Français</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="th">🇹🇭 ไทย</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+    <!-- Converter Card -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-end">
+        <div class="lg:col-span-4">
+          <label for="amount-input" id="lbl-amount" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Số tiền nhập vào
+          </label>
+          <div class="relative">
+            <span id="from-symbol-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400 select-none">$</span>
+            <input
+              id="amount-input"
+              type="number"
+              min="0"
+              step="any"
+              value="1"
+              inputmode="decimal"
+              class="w-full pl-10 pr-12 py-3 text-xl sm:text-2xl font-bold mono bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition"
+            />
+            <button id="btn-clear-amount" type="button" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-medium px-2 py-1 rounded-md text-slate-400 hover:text-slate-600 hover:bg-slate-200/60 transition cursor-pointer" aria-label="Clear amount">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-3">
+          <label for="from-currency" id="lbl-from" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Từ tiền tệ
+          </label>
+          <select id="from-currency" class="w-full px-3.5 py-3.5 text-sm sm:text-base font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer"></select>
+        </div>
+
+        <div class="lg:col-span-1 flex justify-center">
+          <button id="btn-swap" type="button" class="w-full lg:w-12 h-12 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 flex items-center justify-center transition active:scale-95 cursor-pointer" title="Đảo chiều tiền tệ" aria-label="Swap currencies">
+            <i data-lucide="arrow-left-right" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div class="lg:col-span-4">
+          <label for="to-currency" id="lbl-to" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">
+            Sang tiền tệ
+          </label>
+          <select id="to-currency" class="w-full px-3.5 py-3.5 text-sm sm:text-base font-semibold bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 cursor-pointer"></select>
+        </div>
+      </div>
+
+      <!-- Quick Presets & Options Row -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span id="lbl-quick" class="text-xs font-medium text-slate-500 mr-1">Chọn nhanh:</span>
+          <button type="button" data-preset="1" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">1</button>
+          <button type="button" data-preset="5" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">5</button>
+          <button type="button" data-preset="10" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">10</button>
+          <button type="button" data-preset="50" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">50</button>
+          <button type="button" data-preset="100" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">100</button>
+          <button type="button" data-preset="500" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">500</button>
+          <button type="button" data-preset="1000" class="preset-btn px-2.5 py-1 text-xs font-semibold rounded-lg bg-slate-100 hover:bg-emerald-100 hover:text-emerald-800 text-slate-700 transition cursor-pointer">1,000</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-2 text-xs font-medium text-slate-700 cursor-pointer select-none">
+            <input id="toggle-cash-round" type="checkbox" checked class="w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 cursor-pointer" />
+            <span id="lbl-cash-round">Làm tròn tiền mặt</span>
+          </label>
+
+          <button id="btn-custom-rate" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200/80 transition cursor-pointer">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
+            <span id="lbl-custom-rate-btn">Tùy chỉnh tỷ giá</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Custom Rate Inline Panel -->
+      <div id="custom-rate-panel" class="hidden mt-3 p-3.5 rounded-xl bg-amber-50/70 border border-amber-200/80 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm text-amber-900">
+          <span class="font-semibold">1 <span id="custom-rate-from">USD</span> =</span>
+          <input id="custom-rate-input" type="number" min="0" step="any" placeholder="25000" class="w-32 px-2.5 py-1.5 text-sm font-bold mono bg-white border border-amber-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/30" />
+          <span id="custom-rate-to" class="font-semibold">VND</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-apply-custom-rate" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white transition cursor-pointer">Áp dụng</button>
+          <button id="btn-reset-custom-rate" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer">Mặc định</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result Banner -->
+    <section class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-950 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+          <div id="result-from-line" class="text-sm sm:text-base text-slate-300 font-medium">
+            1 USD =
+          </div>
+          <div class="flex flex-wrap items-baseline gap-3 mt-1">
+            <div id="result-to-amount" class="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight mono text-emerald-300">
+              26.000 ₫
+            </div>
+            <div id="result-exact-note" class="text-xs sm:text-sm text-slate-300/90 bg-white/10 px-2.5 py-1 rounded-full hidden">
+            </div>
+          </div>
+          <div id="result-unit-rate" class="mt-2 text-xs sm:text-sm text-slate-300 flex flex-wrap items-center gap-2">
+            <span>1 USD = 25,989.50 VND</span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="bg-white/10 backdrop-blur-sm border border-white/15 rounded-xl px-4 py-2.5 text-center">
+            <div id="lbl-total-notes" class="text-[11px] uppercase tracking-wider text-slate-300 font-semibold">Tổng số tờ</div>
+            <div id="total-notes-count" class="text-xl font-bold mono text-white mt-0.5">3</div>
+          </div>
+          <button id="btn-copy-result" type="button" class="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition active:scale-95 cursor-pointer">
+            <i data-lucide="copy" class="w-4 h-4"></i>
+            <span id="lbl-copy">Sao chép</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Banknotes Breakdown Section -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+        <div>
+          <h2 id="lbl-banknotes-title" class="text-base sm:text-lg font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-emerald-600"></i>
+            <span>Các mệnh giá tờ tiền quy đổi</span>
+          </h2>
+          <p id="lbl-banknotes-subtitle" class="text-xs sm:text-sm text-slate-500 mt-0.5">
+            Tự động chia theo mệnh giá tối ưu, các tờ trùng lặp được gộp với số lượng (×)
+          </p>
+        </div>
+        <div id="breakdown-summary-pill" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+        </div>
+      </div>
+
+      <div id="banknotes-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+
+      <div id="remainder-box" class="hidden mt-6 pt-5 border-t border-slate-100">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+          <h3 id="lbl-coins-title" class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+            <i data-lucide="coins" class="w-4 h-4 text-amber-500"></i>
+            <span>Tiền xu / phần lẻ còn lại</span>
+          </h3>
+          <span id="remainder-text" class="text-xs font-semibold text-slate-600 mono"></span>
+        </div>
+        <div id="coins-grid" class="flex flex-wrap gap-3"></div>
+      </div>
+    </section>
+
+    <!-- Quick Multi-Currency Strip -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="lbl-compare-title" class="text-sm sm:text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="globe-2" class="w-4 h-4 text-blue-600"></i>
+          <span>Quy đổi nhanh sang các tiền tệ phổ biến khác</span>
+        </h2>
+        <span id="lbl-click-hint" class="text-xs text-slate-400 hidden sm:inline">Nhấn để chọn làm tiền tệ đích</span>
+      </div>
+      <div id="multi-currency-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+    </section>
+  </main>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Đã sao chép!</span>
+  </div>
+
+  <script>
+    const I18N = {
+      vi: {
+        appTitle: "Quy Đổi Tiền & Mệnh Giá",
+        appSubtitle: "Xem số tiền quy đổi cùng hình ảnh từng tờ tiền thực tế",
+        amountLabel: "Số tiền nhập vào",
+        fromLabel: "Từ tiền tệ",
+        toLabel: "Sang tiền tệ",
+        quickLabel: "Chọn nhanh:",
+        cashRound: "Làm tròn tiền mặt",
+        customRateBtn: "Tùy chỉnh tỷ giá",
+        apply: "Áp dụng",
+        resetDefault: "Mặc định",
+        totalNotes: "Tổng số tờ",
+        copy: "Sao chép",
+        copied: "Đã sao chép kết quả!",
+        banknotesTitle: "Các mệnh giá tờ tiền quy đổi",
+        banknotesSubtitle: "Tự động chia theo mệnh giá tối ưu, các tờ trùng lặp được gộp với số lượng (×)",
+        coinsTitle: "Tiền xu / phần lẻ còn lại",
+        compareTitle: "Quy đổi nhanh sang các tiền tệ phổ biến khác",
+        clickHint: "Nhấn để chọn làm tiền tệ đích",
+        rateLive: "Tỷ giá trực tiếp",
+        rateDefault: "Tỷ giá 10/12/2026",
+        rateCustom: "Tỷ giá tùy chỉnh",
+        exactPrefix: "Chính xác:",
+        roundedNote: "Đã làm tròn theo tiền mặt",
+        noBanknotes: "Số tiền quá nhỏ để chia thành tờ tiền giấy.",
+        remainderLabel: "Phần lẻ dưới mệnh giá nhỏ nhất:",
+        sheetCount: "tờ",
+        coinCount: "xu",
+        noteDenom: "Mệnh giá",
+        rateUpdated: "Đã cập nhật tỷ giá mới nhất!",
+        rateUpdateFail: "Không thể tải tỷ giá trực tuyến, đang dùng tỷ giá mặc định."
+      },
+      en: {
+        appTitle: "Currency & Banknote Converter",
+        appSubtitle: "Convert currencies and visualize exact physical banknote denominations",
+        amountLabel: "Amount",
+        fromLabel: "From Currency",
+        toLabel: "To Currency",
+        quickLabel: "Quick:",
+        cashRound: "Cash rounding",
+        customRateBtn: "Custom rate",
+        apply: "Apply",
+        resetDefault: "Default",
+        totalNotes: "Total Notes",
+        copy: "Copy",
+        copied: "Result copied!",
+        banknotesTitle: "Converted Banknote Denominations",
+        banknotesSubtitle: "Optimal greedy breakdown; duplicate bills are grouped with quantity (×)",
+        coinsTitle: "Coins & Remaining Change",
+        compareTitle: "Quick Conversion Across Popular Currencies",
+        clickHint: "Click any card to set target currency",
+        rateLive: "Live rates",
+        rateDefault: "Rates Dec 10, 2026",
+        rateCustom: "Custom rate",
+        exactPrefix: "Exact:",
+        roundedNote: "Rounded for cash",
+        noBanknotes: "Amount is smaller than the lowest banknote denomination.",
+        remainderLabel: "Remainder below smallest unit:",
+        sheetCount: "bills",
+        coinCount: "coins",
+        noteDenom: "Denomination",
+        rateUpdated: "Live exchange rates updated!",
+        rateUpdateFail: "Could not fetch live rates; using built-in rates."
+      },
+      zh: {
+        appTitle: "货币换算与纸币面额",
+        appSubtitle: "实时换算金额并直观展示各国纸币面额组合",
+        amountLabel: "输入金额",
+        fromLabel: "持有货币",
+        toLabel: "目标货币",
+        quickLabel: "快捷金额:",
+        cashRound: "现金取整",
+        customRateBtn: "自定义汇率",
+        apply: "应用",
+        resetDefault: "默认",
+        totalNotes: "纸币总张数",
+        copy: "复制",
+        copied: "已复制结果！",
+        banknotesTitle: "换算后的纸币面额",
+        banknotesSubtitle: "自动匹配最优面额组合，相同纸币按数量合并 (×)",
+        coinsTitle: "硬币与零钱",
+        compareTitle: "其他热门货币快速对比",
+        clickHint: "点击切换目标货币",
+        rateLive: "实时汇率",
+        rateDefault: "2026/12/10 汇率",
+        rateCustom: "自定义汇率",
+        exactPrefix: "精确:",
+        roundedNote: "现金取整",
+        noBanknotes: "金额低于最小纸币面额。",
+        remainderLabel: "零钱余数:",
+        sheetCount: "张",
+        coinCount: "枚",
+        noteDenom: "面额",
+        rateUpdated: "已更新最新汇率！",
+        rateUpdateFail: "无法获取在线汇率，已使用内置汇率。"
+      },
+      ja: {
+        appTitle: "通貨換算＆紙幣ビジュアライザー",
+        appSubtitle: "金額を入力すると換算額と実際の紙幣枚数を表示します",
+        amountLabel: "金額",
+        fromLabel: "換算元通貨",
+        toLabel: "換算先通貨",
+        quickLabel: "クイック:",
+        cashRound: "現金丸め",
+        customRateBtn: "カスタムレート",
+        apply: "適用",
+        resetDefault: "デフォルト",
+        totalNotes: "紙幣合計",
+        copy: "コピー",
+        copied: "コピーしました！",
+        banknotesTitle: "換算された紙幣の内訳",
+        banknotesSubtitle: "最適な金種で自動計算し、同じ紙幣は枚数 (×) でまとめます",
+        coinsTitle: "硬貨・端数",
+        compareTitle: "主要通貨へのクイック換算",
+        clickHint: "クリックで換算先を変更",
+        rateLive: "最新レート",
+        rateDefault: "2026/12/10 レート",
+        rateCustom: "カスタムレート",
+        exactPrefix: "正確:",
+        roundedNote: "現金用に丸め済み",
+        noBanknotes: "最小紙幣額未満です。",
+        remainderLabel: "端数:",
+        sheetCount: "枚",
+        coinCount: "枚",
+        noteDenom: "額面",
+        rateUpdated: "最新の為替レートに更新しました！",
+        rateUpdateFail: "オンラインレート取得失敗。内蔵レートを使用中。"
+      },
+      ko: {
+        appTitle: "환율 계산기 & 지폐 시각화",
+        appSubtitle: "금액을 입력하면 환전 금액과 실제 지폐 권종을 보여줍니다",
+        amountLabel: "금액 입력",
+        fromLabel: "보유 통화",
+        toLabel: "대상 통화",
+        quickLabel: "빠른 선택:",
+        cashRound: "현금 반올림",
+        customRateBtn: "사용자 지정 환율",
+        apply: "적용",
+        resetDefault: "기본값",
+        totalNotes: "총 지폐 수",
+        copy: "복사",
+        copied: "결과가 복사되었습니다!",
+        banknotesTitle: "환전된 지폐 권종 구성",
+        banknotesSubtitle: "최적의 권종으로 자동 계산되며 중복 지폐는 수량(×)으로 표시됩니다",
+        coinsTitle: "동전 및 잔돈",
+        compareTitle: "주요 통화 빠른 비교",
+        clickHint: "클릭하여 대상 통화 선택",
+        rateLive: "실시간 환율",
+        rateDefault: "2026/12/10 환율",
+        rateCustom: "사용자 환율",
+        exactPrefix: "정확:",
+        roundedNote: "현금 반올림 적용",
+        noBanknotes: "최소 지폐 단위보다 작은 금액입니다.",
+        remainderLabel: "남은 잔돈:",
+        sheetCount: "장",
+        coinCount: "개",
+        noteDenom: "액면가",
+        rateUpdated: "최신 환율이 업데이트되었습니다!",
+        rateUpdateFail: "실시간 환율을 불러오지 못해 기본 환율을 사용합니다."
+      },
+      fr: {
+        appTitle: "Convertisseur & Billets",
+        appSubtitle: "Convertissez les devises et visualisez les coupures de billets exactes",
+        amountLabel: "Montant",
+        fromLabel: "Devise source",
+        toLabel: "Devise cible",
+        quickLabel: "Rapide :",
+        cashRound: "Arrondi espèces",
+        customRateBtn: "Taux personnalisé",
+        apply: "Appliquer",
+        resetDefault: "Défaut",
+        totalNotes: "Total billets",
+        copy: "Copier",
+        copied: "Résultat copié !",
+        banknotesTitle: "Détail des billets convertis",
+        banknotesSubtitle: "Répartition optimale ; les billets identiques sont groupés par quantité (×)",
+        coinsTitle: "Pièces et monnaie restante",
+        compareTitle: "Aperçu rapide dans d'autres devises",
+        clickHint: "Cliquez pour choisir la devise cible",
+        rateLive: "Taux en direct",
+        rateDefault: "Taux 10/12/2026",
+        rateCustom: "Taux personnalisé",
+        exactPrefix: "Exact :",
+        roundedNote: "Arrondi espèces",
+        noBanknotes: "Montant inférieur au plus petit billet.",
+        remainderLabel: "Reste :",
+        sheetCount: "billets",
+        coinCount: "pièces",
+        noteDenom: "Coupure",
+        rateUpdated: "Taux de change mis à jour !",
+        rateUpdateFail: "Impossible d'actualiser ; taux intégrés utilisés."
+      },
+      es: {
+        appTitle: "Conversor de Divisas y Billetes",
+        appSubtitle: "Convierte monedas y visualiza los billetes exactos de cada país",
+        amountLabel: "Cantidad",
+        fromLabel: "De moneda",
+        toLabel: "A moneda",
+        quickLabel: "Rápido:",
+        cashRound: "Redondeo efectivo",
+        customRateBtn: "Tasa personalizada",
+        apply: "Aplicar",
+        resetDefault: "Predeterminado",
+        totalNotes: "Total billetes",
+        copy: "Copiar",
+        copied: "¡Resultado copiado!",
+        banknotesTitle: "Desglose de billetes convertidos",
+        banknotesSubtitle: "División óptima; los billetes repetidos se agrupan con cantidad (×)",
+        coinsTitle: "Monedas y cambio restante",
+        compareTitle: "Conversión rápida a otras divisas",
+        clickHint: "Haz clic para seleccionar moneda destino",
+        rateLive: "Tasa en vivo",
+        rateDefault: "Tasa 10/12/2026",
+        rateCustom: "Tasa personalizada",
+        exactPrefix: "Exacto:",
+        roundedNote: "Redondeado para efectivo",
+        noBanknotes: "El monto es menor al billete más pequeño.",
+        remainderLabel: "Resto:",
+        sheetCount: "billetes",
+        coinCount: "monedas",
+        noteDenom: "Denominación",
+        rateUpdated: "¡Tasas de cambio actualizadas!",
+        rateUpdateFail: "Sin conexión en vivo; usando tasas integradas."
+      },
+      th: {
+        appTitle: "แปลงสกุลเงินและแสดงธนบัตร",
+        appSubtitle: "แปลงค่าเงินพร้อมแสดงภาพธนบัตรตามมูลค่าจริง",
+        amountLabel: "จำนวนเงิน",
+        fromLabel: "จากสกุลเงิน",
+        toLabel: "เป็นสกุลเงิน",
+        quickLabel: "เลือกด่วน:",
+        cashRound: "ปัดเศษเงินสด",
+        customRateBtn: "กำหนดอัตราเอง",
+        apply: "ใช้งาน",
+        resetDefault: "ค่าเริ่มต้น",
+        totalNotes: "จำนวนธนบัตรรวม",
+        copy: "คัดลอก",
+        copied: "คัดลอกผลลัพธ์แล้ว!",
+        banknotesTitle: "รายการธนบัตรที่แปลงได้",
+        banknotesSubtitle: "คำนวณธนบัตรอัตโนมัติ ธนบัตรซ้ำจะรวมจำนวน (×)",
+        coinsTitle: "เหรียญและเศษที่เหลือ",
+        compareTitle: "เทียบอัตราแลกเปลี่ยนสกุลเงินยอดนิยม",
+        clickHint: "คลิกเพื่อเลือกเป็นสกุลเงินปลายทาง",
+        rateLive: "อัตราเรียลไทม์",
+        rateDefault: "อัตรา 10/12/2026",
+        rateCustom: "อัตรากำหนดเอง",
+        exactPrefix: "ค่าจริง:",
+        roundedNote: "ปัดเศษเงินสด",
+        noBanknotes: "จำนวนเงินน้อยกว่าธนบัตรใบเล็กที่สุด",
+        remainderLabel: "เศษที่เหลือ:",
+        sheetCount: "ใบ",
+        coinCount: "เหรียญ",
+        noteDenom: "มูลค่า",
+        rateUpdated: "อัปเดตอัตราแลกเปลี่ยนล่าสุดแล้ว!",
+        rateUpdateFail: "ไม่สามารถดึงอัตราออนไลน์ได้ ใช้ค่าเริ่มต้นแทน"
+      }
+    };
+
+    const CURRENCIES = {
+      USD: {
+        code: "USD", symbol: "$", flag: "🇺🇸",
+        names: { vi: "Đô la Mỹ", en: "US Dollar", zh: "美元", ja: "米ドル", ko: "미국 달러", fr: "Dollar US", es: "Dólar estadounidense", th: "ดอลลาร์สหรัฐ" },
+        rateFromUSD: 1.0,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [100, 50, 20, 10, 5, 2, 1],
+        coins: [0.25, 0.10, 0.05, 0.01],
+        palette: {
+          100: ["#1e3a2f", "#2d5a47", "#d1fae5"],
+          50: ["#3b2f4a", "#5b4772", "#ede9fe"],
+          20: ["#1f3f35", "#356857", "#d1fae5"],
+          10: ["#4a3728", "#755840", "#fef3c7"],
+          5: ["#3b2f45", "#5e4a6e", "#f3e8ff"],
+          2: ["#283b32", "#416152", "#dcfce7"],
+          1: ["#263b2d", "#3d5e48", "#ecfdf5"]
+        },
+        issuer: "FEDERAL RESERVE NOTE · USA"
+      },
+      VND: {
+        code: "VND", symbol: "₫", flag: "🇻🇳",
+        names: { vi: "Đồng Việt Nam", en: "Vietnamese Dong", zh: "越南盾", ja: "ベトナムドン", ko: "베트남 동", fr: "Dong vietnamien", es: "Dong vietnamita", th: "ดองเวียดนาม" },
+        rateFromUSD: 25989.5,
+        decimals: 0,
+        roundStep: 1000,
+        banknotes: [500000, 200000, 100000, 50000, 20000, 10000, 5000, 2000, 1000],
+        coins: [],
+        palette: {
+          500000: ["#1e40af", "#3b82f6", "#dbeafe"],
+          200000: ["#991b1b", "#dc2626", "#fee2e2"],
+          100000: ["#166534", "#22c55e", "#dcfce7"],
+          50000: ["#9d174d", "#ec4899", "#fce7f3"],
+          20000: ["#1d4ed8", "#38bdf8", "#e0f2fe"],
+          10000: ["#854d0e", "#eab308", "#fef9c3"],
+          5000: ["#075985", "#0284c7", "#e0f2fe"],
+          2000: ["#44403c", "#78716c", "#f5f5f4"],
+          1000: ["#5b21b6", "#8b5cf6", "#ede9fe"]
+        },
+        issuer: "NGÂN HÀNG NHÀ NƯỚC VIỆT NAM"
+      },
+      EUR: {
+        code: "EUR", symbol: "€", flag: "🇪🇺",
+        names: { vi: "Euro", en: "Euro", zh: "欧元", ja: "ユーロ", ko: "유로", fr: "Euro", es: "Euro", th: "ยูโร" },
+        rateFromUSD: 0.9219,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [500, 200, 100, 50, 20, 10, 5],
+        coins: [2, 1, 0.5, 0.2, 0.1],
+        palette: {
+          500: ["#6b21a8", "#a855f7", "#f3e8ff"],
+          200: ["#a16207", "#eab308", "#fef9c3"],
+          100: ["#15803d", "#22c55e", "#dcfce7"],
+          50: ["#c2410c", "#f97316", "#ffedd5"],
+          20: ["#1d4ed8", "#3b82f6", "#dbeafe"],
+          10: ["#b91c1c", "#ef4444", "#fee2e2"],
+          5: ["#475569", "#64748b", "#f1f5f9"]
+        },
+        issuer: "EUROPEAN CENTRAL BANK · EURO"
+      },
+      JPY: {
+        code: "JPY", symbol: "¥", flag: "🇯🇵",
+        names: { vi: "Yên Nhật", en: "Japanese Yen", zh: "日元", ja: "日本円", ko: "일본 엔", fr: "Yen japonais", es: "Yen japonés", th: "เยนญี่ปุ่น" },
+        rateFromUSD: 161.1815,
+        decimals: 0,
+        roundStep: 1,
+        banknotes: [10000, 5000, 2000, 1000],
+        coins: [500, 100, 50, 10, 5, 1],
+        palette: {
+          10000: ["#78350f", "#b45309", "#fef3c7"],
+          5000: ["#581c87", "#9333ea", "#f3e8ff"],
+          2000: ["#14532d", "#16a34a", "#dcfce7"],
+          1000: ["#1e3a8a", "#2563eb", "#dbeafe"]
+        },
+        issuer: "NIPPON GINKO · BANK OF JAPAN"
+      },
+      GBP: {
+        code: "GBP", symbol: "£", flag: "🇬🇧",
+        names: { vi: "Bảng Anh", en: "British Pound", zh: "英镑", ja: "英ポンド", ko: "영국 파운드", fr: "Livre sterling", es: "Libra esterlina", th: "ปอนด์สเตอร์ลิง" },
+        rateFromUSD: 0.768675,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [50, 20, 10, 5],
+        coins: [2, 1, 0.5, 0.2, 0.1],
+        palette: {
+          50: ["#991b1b", "#ef4444", "#fee2e2"],
+          20: ["#6d28d9", "#8b5cf6", "#ede9fe"],
+          10: ["#9a3412", "#ea580c", "#ffedd5"],
+          5: ["#0f766e", "#14b8a6", "#ccfbf1"]
+        },
+        issuer: "BANK OF ENGLAND · STERLING"
+      },
+      CNY: {
+        code: "CNY", symbol: "¥", flag: "🇨🇳",
+        names: { vi: "Nhân dân tệ", en: "Chinese Yuan", zh: "人民币", ja: "中国人民元", ko: "중국 위안", fr: "Yuan chinois", es: "Yuan chino", th: "หยวนจีน" },
+        rateFromUSD: 6.6745,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [100, 50, 20, 10, 5, 1],
+        coins: [0.5, 0.1],
+        palette: {
+          100: ["#991b1b", "#e11d48", "#ffe4e6"],
+          50: ["#065f46", "#10b981", "#d1fae5"],
+          20: ["#92400e", "#d97706", "#fef3c7"],
+          10: ["#1e40af", "#3b82f6", "#dbeafe"],
+          5: ["#6b21a8", "#9333ea", "#f3e8ff"],
+          1: ["#3f6212", "#84cc16", "#ecfccb"]
+        },
+        issuer: "PEOPLE'S BANK OF CHINA · RMB"
+      },
+      KRW: {
+        code: "KRW", symbol: "₩", flag: "🇰🇷",
+        names: { vi: "Won Hàn Quốc", en: "South Korean Won", zh: "韩元", ja: "韓国ウォン", ko: "대한민국 원", fr: "Won sud-coréen", es: "Won surcoreano", th: "วอนเกาหลีใต้" },
+        rateFromUSD: 1322.625,
+        decimals: 0,
+        roundStep: 100,
+        banknotes: [50000, 10000, 5000, 1000],
+        coins: [500, 100, 50, 10],
+        palette: {
+          50000: ["#a16207", "#f59e0b", "#fef3c7"],
+          10000: ["#15803d", "#22c55e", "#dcfce7"],
+          5000: ["#9a3412", "#f97316", "#ffedd5"],
+          1000: ["#1d4ed8", "#38bdf8", "#e0f2fe"]
+        },
+        issuer: "BANK OF KOREA · 한국은행"
+      },
+      THB: {
+        code: "THB", symbol: "฿", flag: "🇹🇭",
+        names: { vi: "Baht Thái", en: "Thai Baht", zh: "泰铢", ja: "タイバーツ", ko: "태국 바트", fr: "Baht thaïlandais", es: "Baht tailandés", th: "บาทไทย" },
+        rateFromUSD: 33.88,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [1000, 500, 100, 50, 20],
+        coins: [10, 5, 2, 1],
+        palette: {
+          1000: ["#57534e", "#a8a29e", "#f5f5f4"],
+          500: ["#6b21a8", "#a855f7", "#f3e8ff"],
+          100: ["#b91c1c", "#ef4444", "#fee2e2"],
+          50: ["#1d4ed8", "#3b82f6", "#dbeafe"],
+          20: ["#15803d", "#22c55e", "#dcfce7"]
+        },
+        issuer: "BANK OF THAILAND · ธนาคารแห่งประเทศไทย"
+      },
+      AUD: {
+        code: "AUD", symbol: "A$", flag: "🇦🇺",
+        names: { vi: "Đô la Úc", en: "Australian Dollar", zh: "澳元", ja: "豪ドル", ko: "호주 달러", fr: "Dollar australien", es: "Dólar australiano", th: "ดอลลาร์ออสเตรเลีย" },
+        rateFromUSD: 1.520381,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [100, 50, 20, 10, 5],
+        coins: [2, 1, 0.5, 0.2, 0.1],
+        palette: {
+          100: ["#15803d", "#22c55e", "#dcfce7"],
+          50: ["#a16207", "#eab308", "#fef9c3"],
+          20: ["#b91c1c", "#f97316", "#ffedd5"],
+          10: ["#1d4ed8", "#38bdf8", "#e0f2fe"],
+          5: ["#7e22ce", "#c084fc", "#f3e8ff"]
+        },
+        issuer: "RESERVE BANK OF AUSTRALIA"
+      },
+      SGD: {
+        code: "SGD", symbol: "S$", flag: "🇸🇬",
+        names: { vi: "Đô la Singapore", en: "Singapore Dollar", zh: "新加坡元", ja: "シンガポールドル", ko: "싱가포르 달러", fr: "Dollar de Singapour", es: "Dólar de Singapur", th: "ดอลลาร์สิงคโปร์" },
+        rateFromUSD: 1.293325,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [1000, 100, 50, 10, 5, 2],
+        coins: [1, 0.5, 0.2, 0.1],
+        palette: {
+          1000: ["#4c1d95", "#7c3aed", "#ede9fe"],
+          100: ["#c2410c", "#fb923c", "#ffedd5"],
+          50: ["#1e40af", "#3b82f6", "#dbeafe"],
+          10: ["#991b1b", "#ef4444", "#fee2e2"],
+          5: ["#166534", "#22c55e", "#dcfce7"],
+          2: ["#6d28d9", "#a78bfa", "#ede9fe"]
+        },
+        issuer: "MONETARY AUTHORITY OF SINGAPORE"
+      },
+      CAD: {
+        code: "CAD", symbol: "C$", flag: "🇨🇦",
+        names: { vi: "Đô la Canada", en: "Canadian Dollar", zh: "加元", ja: "カナダドル", ko: "캐나다 달러", fr: "Dollar canadien", es: "Dólar canadiense", th: "ดอลลาร์แคนาดา" },
+        rateFromUSD: 1.43166,
+        decimals: 2,
+        roundStep: 1,
+        banknotes: [100, 50, 20, 10, 5],
+        coins: [2, 1, 0.25, 0.1],
+        palette: {
+          100: ["#78350f", "#d97706", "#fef3c7"],
+          50: ["#991b1b", "#ef4444", "#fee2e2"],
+          20: ["#15803d", "#22c55e", "#dcfce7"],
+          10: ["#6b21a8", "#a855f7", "#f3e8ff"],
+          5: ["#1d4ed8", "#3b82f6", "#dbeafe"]
+        },
+        issuer: "BANK OF CANADA · BANQUE DU CANADA"
+      }
+    };
+
+    const state = {
+      lang: "vi",
+      amount: 1,
+      from: "USD",
+      to: "VND",
+      cashRound: true,
+      rateMode: "default",
+      customRate: null,
+      rates: {}
+    };
+
+    Object.keys(CURRENCIES).forEach(code => {
+      state.rates[code] = CURRENCIES[code].rateFromUSD;
+    });
+
+    try {
+      const savedLang = localStorage.getItem("cbv_lang");
+      if (savedLang && I18N[savedLang]) state.lang = savedLang;
+    } catch (_) {}
+
+    const els = {
+      langSelect: document.getElementById("lang-select"),
+      amountInput: document.getElementById("amount-input"),
+      fromSelect: document.getElementById("from-currency"),
+      toSelect: document.getElementById("to-currency"),
+      fromPrefix: document.getElementById("from-symbol-prefix"),
+      btnSwap: document.getElementById("btn-swap"),
+      btnClear: document.getElementById("btn-clear-amount"),
+      toggleCashRound: document.getElementById("toggle-cash-round"),
+      btnCustomRate: document.getElementById("btn-custom-rate"),
+      customRatePanel: document.getElementById("custom-rate-panel"),
+      customRateInput: document.getElementById("custom-rate-input"),
+      customRateFrom: document.getElementById("custom-rate-from"),
+      customRateTo: document.getElementById("custom-rate-to"),
+      btnApplyCustom: document.getElementById("btn-apply-custom-rate"),
+      btnResetCustom: document.getElementById("btn-reset-custom-rate"),
+      btnRefreshRates: document.getElementById("btn-refresh-rates"),
+      refreshIcon: document.getElementById("refresh-icon"),
+      rateDot: document.getElementById("rate-dot"),
+      rateStatusText: document.getElementById("rate-status-text"),
+      resultFromLine: document.getElementById("result-from-line"),
+      resultToAmount: document.getElementById("result-to-amount"),
+      resultExactNote: document.getElementById("result-exact-note"),
+      resultUnitRate: document.getElementById("result-unit-rate"),
+      totalNotesCount: document.getElementById("total-notes-count"),
+      btnCopyResult: document.getElementById("btn-copy-result"),
+      banknotesGrid: document.getElementById("banknotes-grid"),
+      breakdownPill: document.getElementById("breakdown-summary-pill"),
+      remainderBox: document.getElementById("remainder-box"),
+      remainderText: document.getElementById("remainder-text"),
+      coinsGrid: document.getElementById("coins-grid"),
+      multiGrid: document.getElementById("multi-currency-grid"),
+      toast: document.getElementById("toast"),
+      toastMsg: document.getElementById("toast-msg")
+    };
+
+    function t(key) {
+      return (I18N[state.lang] && I18N[state.lang][key]) || I18N.vi[key] || key;
+    }
+
+    function getLocale() {
+      const map = { vi: "vi-VN", en: "en-US", zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", fr: "fr-FR", es: "es-ES", th: "th-TH" };
+      return map[state.lang] || "vi-VN";
+    }
+
+    function formatMoney(value, code, forceDecimals = null) {
+      const cur = CURRENCIES[code];
+      const dec = forceDecimals !== null ? forceDecimals : cur.decimals;
+      const safeVal = Number.isFinite(value) ? value : 0;
+      const formatted = new Intl.NumberFormat(getLocale(), {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+      }).format(safeVal);
+      if (code === "VND") return `${formatted} ₫`;
+      return `${cur.symbol}${formatted}`;
+    }
+
+    function formatDenomLabel(denom, code) {
+      const cur = CURRENCIES[code];
+      if (denom < 1) {
+        return `${Math.round(denom * 100)}¢`;
+      }
+      const formatted = new Intl.NumberFormat(getLocale(), {
+        maximumFractionDigits: 0
+      }).format(denom);
+      if (code === "VND") return `${formatted} ₫`;
+      return `${cur.symbol}${formatted}`;
+    }
+
+    function getUnitRate(fromCode, toCode) {
+      if (state.rateMode === "custom" && state.customRate && state.customRate > 0) {
+        return state.customRate;
+      }
+      const rFrom = state.rates[fromCode] || 1;
+      const rTo = state.rates[toCode] || 1;
+      return rTo / rFrom;
+    }
+
+    function computeBreakdown(amountValue, code) {
+      const cur = CURRENCIES[code];
+      const safeAmount = Math.max(0, Number.isFinite(amountValue) ? amountValue : 0);
+
+      let workingAmount = safeAmount;
+      if (state.cashRound && cur.roundStep) {
+        workingAmount = Math.round(safeAmount / cur.roundStep) * cur.roundStep;
+      }
+
+      let remainingCents = Math.round(workingAmount * 100);
+      const notes = [];
+      let totalNotes = 0;
+
+      for (const denom of cur.banknotes) {
+        const denomCents = Math.round(denom * 100);
+        if (denomCents <= 0) continue;
+        const count = Math.floor(remainingCents / denomCents);
+        if (count > 0) {
+          notes.push({ denom, count, subtotal: denom * count });
+          totalNotes += count;
+          remainingCents -= count * denomCents;
+        }
+      }
+
+      const coins = [];
+      let totalCoins = 0;
+      for (const coin of cur.coins) {
+        const coinCents = Math.round(coin * 100);
+        if (coinCents <= 0) continue;
+        const count = Math.floor(remainingCents / coinCents);
+        if (count > 0) {
+          coins.push({ denom: coin, count, subtotal: coin * count });
+          totalCoins += count;
+          remainingCents -= count * coinCents;
+        }
+      }
+
+      const remainder = remainingCents / 100;
+      return { workingAmount, notes, totalNotes, coins, totalCoins, remainder };
+    }
+
+    function createBanknoteSVG(denom, code) {
+      const cur = CURRENCIES[code];
+      const colors = cur.palette[denom] || ["#1e293b", "#475569", "#f1f5f9"];
+      const [cDark, cMain, cLight] = colors;
+      const label = formatDenomLabel(denom, code);
+      const numText = denom >= 1000
+        ? new Intl.NumberFormat("en-US").format(denom)
+        : String(denom);
+
+      const gradId = `grad-${code}-${String(denom).replace(".", "_")}`;
+      const patId = `pat-${code}-${String(denom).replace(".", "_")}`;
+
+      return `
+        <svg viewBox="0 0 320 154" class="w-full h-auto rounded-xl select-none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${code} ${label}">
+          <defs>
+            <linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="${cDark}" />
+              <stop offset="55%" stop-color="${cMain}" />
+              <stop offset="100%" stop-color="${cDark}" />
+            </linearGradient>
+            <pattern id="${patId}" width="16" height="16" patternUnits="userSpaceOnUse">
+              <circle cx="8" cy="8" r="6" fill="none" stroke="${cLight}" stroke-opacity="0.12" stroke-width="0.8" />
+            </pattern>
+          </defs>
+
+          <rect x="2" y="2" width="316" height="150" rx="10" fill="url(#${gradId})" />
+          <rect x="2" y="2" width="316" height="150" rx="10" fill="url(#${patId})" />
+
+          <rect x="10" y="10" width="300" height="134" rx="6" fill="none" stroke="${cLight}" stroke-opacity="0.45" stroke-width="1.5" stroke-dasharray="4 2" />
+          <rect x="14" y="14" width="292" height="126" rx="4" fill="none" stroke="${cLight}" stroke-opacity="0.22" stroke-width="1" />
+
+          <rect x="218" y="10" width="8" height="134" fill="${cLight}" fill-opacity="0.22" />
+
+          <circle cx="96" cy="79" r="36" fill="${cLight}" fill-opacity="0.14" stroke="${cLight}" stroke-opacity="0.3" stroke-width="1.2" />
+          <circle cx="96" cy="79" r="25" fill="none" stroke="${cLight}" stroke-opacity="0.25" stroke-width="1" stroke-dasharray="2 2" />
+          <text x="96" y="87" text-anchor="middle" font-size="24" font-weight="800" fill="${cLight}" fill-opacity="0.75">${cur.symbol}</text>
+
+          <text x="22" y="34" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="${cLight}">${numText}</text>
+          <text x="298" y="135" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="16" font-weight="800" fill="${cLight}">${numText}</text>
+
+          <text x="298" y="32" text-anchor="end" font-family="Inter, sans-serif" font-size="11" font-weight="700" letter-spacing="1.5" fill="${cLight}" fill-opacity="0.9">${cur.code}</text>
+
+          <text x="195" y="84" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="${numText.length > 5 ? '26' : '32'}" font-weight="800" fill="#ffffff" style="filter: drop-shadow(0 2px 3px rgba(0,0,0,0.35));">${label}</text>
+
+          <text x="160" y="26" text-anchor="middle" font-family="Inter, sans-serif" font-size="7" font-weight="700" letter-spacing="1.2" fill="${cLight}" fill-opacity="0.85">${cur.issuer}</text>
+          <text x="22" y="135" font-family="JetBrains Mono, monospace" font-size="8" font-weight="600" fill="${cLight}" fill-opacity="0.75">SN ${cur.code}${String(denom).replace('.','')}8829</text>
+        </svg>
+      `;
+    }
+
+    function populateCurrencySelects() {
+      const currentFrom = state.from;
+      const currentTo = state.to;
+
+      const buildOptions = (selectedCode) =>
+        Object.values(CURRENCIES)
+          .map(c => `<option value="${c.code}" ${c.code === selectedCode ? "selected" : ""}>${c.flag} ${c.code} — ${c.names[state.lang] || c.names.en}</option>`)
+          .join("");
+
+      els.fromSelect.innerHTML = buildOptions(currentFrom);
+      els.toSelect.innerHTML = buildOptions(currentTo);
+    }
+
+    function applyTranslations() {
+      document.documentElement.lang = state.lang;
+      document.getElementById("app-title").textContent = t("appTitle");
+      document.getElementById("app-subtitle").textContent = t("appSubtitle");
+      document.getElementById("lbl-amount").textContent = t("amountLabel");
+      document.getElementById("lbl-from").textContent = t("fromLabel");
+      document.getElementById("lbl-to").textContent = t("toLabel");
+      document.getElementById("lbl-quick").textContent = t("quickLabel");
+      document.getElementById("lbl-cash-round").textContent = t("cashRound");
+      document.getElementById("lbl-custom-rate-btn").textContent = t("customRateBtn");
+      els.btnApplyCustom.textContent = t("apply");
+      els.btnResetCustom.textContent = t("resetDefault");
+      document.getElementById("lbl-total-notes").textContent = t("totalNotes");
+      document.getElementById("lbl-copy").textContent = t("copy");
+      document.querySelector("#lbl-banknotes-title span").textContent = t("banknotesTitle");
+      document.getElementById("lbl-banknotes-subtitle").textContent = t("banknotesSubtitle");
+      document.querySelector("#lbl-coins-title span").textContent = t("coinsTitle");
+      document.querySelector("#lbl-compare-title span").textContent = t("compareTitle");
+      document.getElementById("lbl-click-hint").textContent = t("clickHint");
+
+      if (state.rateMode === "custom") {
+        els.rateStatusText.textContent = t("rateCustom");
+        els.rateDot.className = "w-2 h-2 rounded-full bg-amber-500";
+      } else if (state.rateMode === "live") {
+        els.rateStatusText.textContent = t("rateLive");
+        els.rateDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+      } else {
+        els.rateStatusText.textContent = t("rateDefault");
+        els.rateDot.className = "w-2 h-2 rounded-full bg-emerald-500";
+      }
+
+      populateCurrencySelects();
+    }
+
+    function renderAll() {
+      const rawVal = parseFloat(els.amountInput.value);
+      const amount = Number.isFinite(rawVal) && rawVal >= 0 ? rawVal : 0;
+      state.amount = amount;
+
+      const fromCur = CURRENCIES[state.from];
+      const toCur = CURRENCIES[state.to];
+      els.fromPrefix.textContent = fromCur.symbol;
+
+      const unitRate = getUnitRate(state.from, state.to);
+      const exactConverted = amount * unitRate;
+      const breakdown = computeBreakdown(exactConverted, state.to);
+
+      const formattedInput = new Intl.NumberFormat(getLocale(), { maximumFractionDigits: 4 }).format(amount);
+      els.resultFromLine.textContent = `${formattedInput} ${fromCur.code} (${fromCur.names[state.lang]}) =`;
+
+      const displayAmount = state.cashRound ? breakdown.workingAmount : exactConverted;
+      els.resultToAmount.textContent = formatMoney(displayAmount, state.to);
+
+      if (state.cashRound && Math.abs(breakdown.workingAmount - exactConverted) > 0.001) {
+        els.resultExactNote.textContent = `${t("exactPrefix")} ${formatMoney(exactConverted, state.to, toCur.decimals === 0 ? 2 : toCur.decimals)}`;
+        els.resultExactNote.classList.remove("hidden");
+      } else {
+        els.resultExactNote.classList.add("hidden");
+      }
+
+      const unitFormatted = new Intl.NumberFormat(getLocale(), {
+        minimumFractionDigits: unitRate < 10 ? 4 : 2,
+        maximumFractionDigits: unitRate < 10 ? 4 : 2
+      }).format(unitRate);
+      els.resultUnitRate.innerHTML = `<span>1 ${fromCur.code} = ${unitFormatted} ${toCur.code}</span>` +
+        (state.cashRound ? `<span class="px-2 py-0.5 rounded bg-white/10 text-[11px] text-emerald-200">${t("roundedNote")}</span>` : "");
+
+      els.totalNotesCount.textContent = String(breakdown.totalNotes);
+
+      els.customRateFrom.textContent = state.from;
+      els.customRateTo.textContent = state.to;
+
+      if (breakdown.notes.length === 0) {
+        els.banknotesGrid.innerHTML = `
+          <div class="col-span-full py-10 text-center text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">
+            <p class="text-sm font-medium">${t("noBanknotes")}</p>
+          </div>
+        `;
+        els.breakdownPill.textContent = `0 ${t("sheetCount")}`;
+      } else {
+        els.breakdownPill.textContent = `${breakdown.totalNotes} ${t("sheetCount")} · ${breakdown.notes.length} ${t("noteDenom").toLowerCase()}`;
+        els.banknotesGrid.innerHTML = breakdown.notes.map(item => {
+          const isMulti = item.count > 1;
+          return `
+            <div class="banknote-card relative bg-slate-50/80 border border-slate-200/80 rounded-2xl p-3.5 flex flex-col gap-3">
+              <div class="absolute -top-2.5 -right-2.5 z-10 px-3 py-1 rounded-full font-extrabold text-sm mono shadow-md ${isMulti ? 'bg-emerald-600 text-white ring-4 ring-white' : 'bg-slate-800 text-white ring-4 ring-white'}">
+                ×${item.count}
+              </div>
+
+              <div class="rounded-xl ${isMulti ? 'stack-shadow-multi' : 'stack-shadow-1'}">
+                ${createBanknoteSVG(item.denom, state.to)}
+              </div>
+
+              <div class="flex items-center justify-between text-xs px-1 pt-0.5">
+                <div>
+                  <span class="text-slate-400 font-medium">${t("noteDenom")}:</span>
+                  <span class="font-bold text-slate-800 ml-1">${formatDenomLabel(item.denom, state.to)}</span>
+                </div>
+                <div class="mono font-bold text-emerald-700">
+                  = ${formatMoney(item.subtotal, state.to)}
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (breakdown.coins.length > 0 || breakdown.remainder >= 0.01) {
+        els.remainderBox.classList.remove("hidden");
+        els.remainderText.textContent = breakdown.remainder >= 0.01
+          ? `${t("remainderLabel")} ${formatMoney(breakdown.remainder, state.to, 2)}`
+          : "";
+        els.coinsGrid.innerHTML = breakdown.coins.map(c => `
+          <div class="inline-flex items-center gap-2.5 px-3 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-300 to-amber-500 text-amber-950 font-extrabold text-xs mono flex items-center justify-center coin-badge">
+              ${formatDenomLabel(c.denom, state.to)}
+            </div>
+            <div class="text-xs">
+              <div class="font-extrabold text-slate-800 mono">×${c.count}</div>
+              <div class="text-slate-500">${t("coinCount")}</div>
+            </div>
+          </div>
+        `).join("");
+      } else {
+        els.remainderBox.classList.add("hidden");
+        els.coinsGrid.innerHTML = "";
+      }
+
+      const others = Object.values(CURRENCIES).filter(c => c.code !== state.from);
+      els.multiGrid.innerHTML = others.map(c => {
+        const rate = getUnitRate(state.from, c.code);
+        const val = amount * rate;
+        const isSelected = c.code === state.to;
+        return `
+          <button type="button" data-target-cur="${c.code}" class="multi-cur-card text-left p-3 rounded-xl border transition cursor-pointer ${isSelected ? 'bg-emerald-50/80 border-emerald-400 ring-2 ring-emerald-500/20' : 'bg-slate-50/60 hover:bg-white border-slate-200 hover:border-slate-300'}">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-800">${c.flag} ${c.code}</span>
+              <span class="text-[11px] text-slate-400 truncate max-w-[90px]">${c.names[state.lang] || c.names.en}</span>
+            </div>
+            <div class="mt-1.5 text-sm sm:text-base font-extrabold mono ${isSelected ? 'text-emerald-700' : 'text-slate-900'} truncate">
+              ${formatMoney(val, c.code)}
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      els.toastMsg.textContent = msg;
+      els.toast.classList.remove("hidden");
+      els.toast.classList.add("flex");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        els.toast.classList.add("hidden");
+        els.toast.classList.remove("flex");
+      }, 2600);
+    }
+
+    async function fetchLiveRates(silent = false) {
+      els.refreshIcon.classList.add("animate-spin");
+      try {
+        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        if (data && data.result === "success" && data.rates) {
+          Object.keys(CURRENCIES).forEach(code => {
+            if (typeof data.rates[code] === "number" && data.rates[code] > 0) {
+              state.rates[code] = data.rates[code];
+            }
+          });
+          if (state.rateMode !== "custom") {
+            state.rateMode = "live";
+          }
+          applyTranslations();
+          renderAll();
+          if (!silent) showToast(t("rateUpdated"));
+        } else {
+          throw new Error("Invalid payload");
+        }
+      } catch (_) {
+        if (!silent) showToast(t("rateUpdateFail"));
+      } finally {
+        els.refreshIcon.classList.remove("animate-spin");
+      }
+    }
+
+    els.langSelect.value = state.lang;
+    els.langSelect.addEventListener("change", (e) => {
+      state.lang = e.target.value;
+      try { localStorage.setItem("cbv_lang", state.lang); } catch (_) {}
+      applyTranslations();
+      renderAll();
+    });
+
+    els.amountInput.addEventListener("input", renderAll);
+
+    els.btnClear.addEventListener("click", () => {
+      els.amountInput.value = "";
+      els.amountInput.focus();
+      renderAll();
+    });
+
+    els.fromSelect.addEventListener("change", (e) => {
+      state.from = e.target.value;
+      if (state.rateMode === "custom") {
+        state.rateMode = "default";
+        state.customRate = null;
+        applyTranslations();
+      }
+      renderAll();
+    });
+
+    els.toSelect.addEventListener("change", (e) => {
+      state.to = e.target.value;
+      if (state.rateMode === "custom") {
+        state.rateMode = "default";
+        state.customRate = null;
+        applyTranslations();
+      }
+      renderAll();
+    });
+
+    els.btnSwap.addEventListener("click", () => {
+      const prevFrom = state.from;
+      state.from = state.to;
+      state.to = prevFrom;
+      if (state.rateMode === "custom" && state.customRate > 0) {
+        state.customRate = 1 / state.customRate;
+      }
+      populateCurrencySelects();
+      renderAll();
+    });
+
+    document.querySelectorAll(".preset-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        els.amountInput.value = btn.getAttribute("data-preset");
+        renderAll();
+      });
+    });
+
+    els.toggleCashRound.addEventListener("change", (e) => {
+      state.cashRound = e.target.checked;
+      renderAll();
+    });
+
+    els.btnCustomRate.addEventListener("click", () => {
+      els.customRatePanel.classList.toggle("hidden");
+      if (!els.customRatePanel.classList.contains("hidden")) {
+        els.customRateInput.value = getUnitRate(state.from, state.to).toFixed(state.to === "VND" ? 0 : 4);
+        els.customRateInput.focus();
+      }
+    });
+
+    els.btnApplyCustom.addEventListener("click", () => {
+      const val = parseFloat(els.customRateInput.value);
+      if (Number.isFinite(val) && val > 0) {
+        state.customRate = val;
+        state.rateMode = "custom";
+        applyTranslations();
+        renderAll();
+        els.customRatePanel.classList.add("hidden");
+      }
+    });
+
+    els.btnResetCustom.addEventListener("click", () => {
+      state.customRate = null;
+      state.rateMode = "default";
+      applyTranslations();
+      renderAll();
+      els.customRatePanel.classList.add("hidden");
+    });
+
+    els.btnRefreshRates.addEventListener("click", () => fetchLiveRates(false));
+
+    els.multiGrid.addEventListener("click", (e) => {
+      const card = e.target.closest("[data-target-cur]");
+      if (!card) return;
+      state.to = card.getAttribute("data-target-cur");
+      if (state.rateMode === "custom") {
+        state.rateMode = "default";
+        state.customRate = null;
+        applyTranslations();
+      } else {
+        populateCurrencySelects();
+      }
+      renderAll();
+    });
+
+    els.btnCopyResult.addEventListener("click", async () => {
+      const text = `${els.amountInput.value || 0} ${state.from} = ${els.resultToAmount.textContent}`;
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+        }
+        showToast(t("copied"));
+      } catch (_) {
+        showToast(t("copied"));
+      }
+    });
+
+    applyTranslations();
+    renderAll();
+  </script>
+</body>
+</html>
